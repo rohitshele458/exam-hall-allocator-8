@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ExamFlow — Exam Hall Allocator</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.ico" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- =========================================================
+       1. LOGIN & REGISTRATION SCREEN (FIRST VIEW)
+       ========================================================= -->
+  <section id="auth-screen" class="auth-screen">
+    <div class="auth-layout">
+      <div class="auth-hero">
+        <div class="hero-orb hero-orb-1" aria-hidden="true"></div>
+        <div class="hero-orb hero-orb-2" aria-hidden="true"></div>
+        <div class="hero-content">
+          <span class="hero-kicker">EXAMFLOW PLATFORM</span>
+          <h1>EXAM HALL ALLOCATOR</h1>
+          <p class="hero-desc">
+            A smart centralized system for managing college, university, and competitive examinations — Theory, Lab, Viva &amp; CBT/OMR centers with conflict checks and strict anti-cheating seating plans.
+          </p>
+          <div class="hero-steps">
+            <div class="hero-step"><span>1</span> Upload student data (Excel / CSV / JSON)</div>
+            <div class="hero-step"><span>2</span> Configure halls &amp; bench capacities</div>
+            <div class="hero-step"><span>3</span> Schedule exams by date, time &amp; branch</div>
+            <div class="hero-step"><span>4</span> Generate &amp; print seating plans</div>
+          </div>
+          <div class="hero-footer">
+            <div class="hero-line"></div>
+            <span>Role-Based Access • SQLite Central Database • Strict Anti-Cheating Algorithm</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="auth-card">
+        <div class="auth-brand">
+          <div class="brand-icon">EF</div>
+          <div>
+            <h2>Welcome to ExamFlow</h2>
+            <p class="subtitle">Sign in or create an account to continue</p>
+          </div>
+        </div>
+
+        <div class="auth-tabs" role="tablist">
+          <button type="button" class="auth-tab active" data-auth-tab="login" role="tab" aria-selected="true">Sign In</button>
+          <button type="button" class="auth-tab" data-auth-tab="register" role="tab" aria-selected="false">Create Account</button>
+        </div>
+
+        <div id="auth-alert" class="alert hidden" role="alert"></div>
+
+        <!-- SIGN IN FORM -->
+        <form id="form-login" class="stack-form" novalidate>
+          <label>
+            Account Role
+            <select id="login-role" required>
+              <option value="admin">Admin (Exam Administrator)</option>
+              <option value="staff">Staff / Invigilator</option>
+              <option value="student">Student</option>
+            </select>
+          </label>
+          <label>
+            Email Address
+            <input type="email" id="login-email" placeholder="admin@examflow.edu" required autocomplete="email" />
+          </label>
+          <label>
+            Password
+            <div class="password-wrap">
+              <input type="password" id="login-password" placeholder="Enter your password" required autocomplete="current-password" />
+              <button type="button" class="toggle-pwd" data-target="login-password">Show</button>
+            </div>
+          </label>
+          <button type="submit" id="btn-login-submit" class="btn btn-primary btn-block">Sign In to Workspace</button>
+
+          <div id="demo-login-box" class="demo-login-box">
+            <div class="demo-title">Demo Accounts (Quick Role-Based Access)</div>
+            <div class="demo-btns">
+              <button type="button" class="btn btn-secondary btn-sm demo-role-btn" data-role="admin" data-email="admin@examflow.edu" data-pass="admin123">
+                Admin Demo
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm demo-role-btn" data-role="staff" data-email="staff@examflow.edu" data-pass="staff123">
+                Staff / Invigilator
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm demo-role-btn" data-role="student" data-email="student@examflow.edu" data-pass="student123">
+                Student View
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <!-- CREATE ACCOUNT FORM -->
+        <form id="form-register" class="stack-form hidden" novalidate>
+          <p class="muted register-note">
+            Self-registration creates a <strong>Student</strong> account. An Admin or Staff coordinator approves your Roll/ID link and assigns Staff or Admin roles.
+          </p>
+          <label>
+            Full Name
+            <input type="text" id="reg-name" placeholder="e.g. Ananya Sharma" required />
+          </label>
+          <label>
+            Email Address
+            <input type="email" id="reg-email" placeholder="e.g. ananya@college.edu" required />
+          </label>
+          <label>
+            Student Roll / ID
+            <input type="text" id="reg-student-id" placeholder="e.g. 2026CSE001" required />
+          </label>
+          <label>
+            Password (minimum 6 characters)
+            <div class="password-wrap">
+              <input type="password" id="reg-password" minlength="6" placeholder="Create a password" required />
+              <button type="button" class="toggle-pwd" data-target="reg-password">Show</button>
+            </div>
+          </label>
+          <label>
+            Confirm Password
+            <input type="password" id="reg-confirm" minlength="6" placeholder="Re-enter password" required />
+          </label>
+          <button type="submit" id="btn-register-submit" class="btn btn-primary btn-block">Create Account &amp; Sign In</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       2. MAIN WORKSPACE SHELL (HIDDEN UNTIL LOGGED IN)
+       ========================================================= -->
+  <div id="app-shell" class="app-shell hidden">
+    <div id="drawer-backdrop" class="drawer-backdrop hidden no-print"></div>
+
+    <aside class="sidebar no-print" id="sidebar" aria-label="Primary navigation">
+      <div class="sidebar-brand">
+        <div class="brand-icon">EF</div>
+        <div>
+          <div class="brand-title">EXAMFLOW</div>
+          <div class="brand-sub">Exam Hall Allocator</div>
+        </div>
+      </div>
+
+      <div class="sidebar-section-label">Main System Modules</div>
+      <nav class="sidebar-nav">
+        <button type="button" class="nav-item active" data-tab="dashboard">
+          <span class="nav-dot"></span>
+          <span>Dashboard</span>
+        </button>
+        <button type="button" class="nav-item staff-admin-only" data-tab="students">
+          <span class="nav-dot"></span>
+          <span>Student Management</span>
+        </button>
+        <button type="button" class="nav-item staff-admin-only" data-tab="halls">
+          <span class="nav-dot"></span>
+          <span>Exam Halls</span>
+        </button>
+        <button type="button" class="nav-item staff-admin-only" data-tab="schedules">
+          <span class="nav-dot"></span>
+          <span>Exam Schedule</span>
+        </button>
+        <button type="button" class="nav-item staff-admin-only" data-tab="allocate">
+          <span class="nav-dot"></span>
+          <span>Seat Allocation</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="seating">
+          <span class="nav-dot"></span>
+          <span>Seating Plan</span>
+        </button>
+        <button type="button" class="nav-item staff-admin-only" data-tab="reports">
+          <span class="nav-dot"></span>
+          <span>Reports &amp; Conflicts</span>
+          <span id="nav-conflict-count" class="nav-badge hidden">0</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-card">
+          <div class="user-avatar" id="user-avatar">EA</div>
+          <div class="user-meta">
+            <div class="user-name" id="user-name-label">Administrator</div>
+            <div class="user-role" id="user-role-label">ADMIN</div>
+          </div>
+        </div>
+        <button type="button" id="btn-logout" class="btn btn-danger-outline btn-block btn-sm">Sign Out</button>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar no-print">
+        <div class="topbar-left">
+          <button type="button" id="btn-mobile-menu" class="btn btn-secondary btn-sm mobile-only">Menu</button>
+          <div>
+            <h1 id="page-title">Dashboard</h1>
+            <p class="subtitle" id="page-subtitle">Overview of students, halls, seats and exam schedules</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" id="btn-conflicts-pill" class="badge badge-neutral clickable-badge staff-admin-only">Conflicts: 0</button>
+          <button type="button" id="btn-seed-demo" class="btn btn-secondary btn-sm admin-only">Load 100-Student Demo</button>
+          <button type="button" id="btn-topbar-quick-allot" class="btn btn-primary btn-sm staff-admin-only">One-Click Allot Halls</button>
+        </div>
+      </header>
+
+      <main class="container">
+        <div id="offline-banner" class="alert alert-warning hidden no-print" role="status">
+          Offline demo mode active (browser localStorage only — sample data, no real passwords, server data untouched).
+        </div>
+        <div id="alert-banner" class="alert hidden no-print" role="status"></div>
+
+        <!-- =================================================
+             MODULE 1: DASHBOARD
+             ================================================= -->
+        <section id="tab-dashboard" class="tab-panel active no-print">
+          <div id="student-dashboard-card" class="card accent-left-blue hidden">
+            <div class="card-header">
+              <div>
+                <h2>My Exam Hall &amp; Seat Assignments</h2>
+                <p class="subtitle" id="student-dash-identity">Only your personal seat &amp; hall details are displayed</p>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" data-goto-tab="seating">Open My Seat Slip →</button>
+            </div>
+            <div id="student-dash-seats" class="venue-remaining-grid"></div>
+          </div>
+
+          <div class="staff-admin-only">
+            <div class="stats-grid">
+              <div class="stat-card accent-blue">
+                <span class="stat-label">Total Students</span>
+                <strong id="stat-students" class="stat-value">0</strong>
+                <span class="stat-meta" id="stat-branches-meta">0 branches registered</span>
+              </div>
+              <div class="stat-card accent-cyan">
+                <span class="stat-label">Exam Halls Used</span>
+                <strong id="stat-halls" class="stat-value">0</strong>
+                <span class="stat-meta" id="stat-halls-meta">0 available · 0 maintenance</span>
+              </div>
+              <div class="stat-card accent-navy">
+                <span class="stat-label">Total Seat Capacity</span>
+                <strong id="stat-capacity" class="stat-value">0</strong>
+                <span class="stat-meta" id="stat-capacity-meta">Ready for seating</span>
+              </div>
+              <div class="stat-card accent-emerald">
+                <span class="stat-label">Remaining Seats</span>
+                <strong id="stat-remaining" class="stat-value">0</strong>
+                <span class="stat-meta" id="stat-remaining-meta">0 allocated · 0 free</span>
+              </div>
+            </div>
+
+            <div class="card accent-left-blue" id="quick-allot-card">
+              <div class="card-header">
+                <div>
+                  <h2>One-Click Hall Allocator (Excel / CSV → Seats)</h2>
+                  <p class="subtitle">Optional: attach an Excel/CSV file, or allot halls directly to registered students in one click</p>
+                </div>
+                <button type="button" id="btn-quick-sample-xlsx" class="btn btn-secondary btn-sm admin-only">Sample .xlsx</button>
+              </div>
+              <div class="quick-allot-row">
+                <div class="quick-file-wrap admin-only-panel">
+                  <label for="quick-excel-input">Student Excel / CSV File (optional)</label>
+                  <input type="file" id="quick-excel-input" accept=".xlsx,.xls,.csv,.tsv,.txt,.json" />
+                </div>
+                <div class="quick-sched-wrap">
+                  <label for="quick-allot-schedule-select">Exam Schedule (auto-created if empty)</label>
+                  <select id="quick-allot-schedule-select"></select>
+                </div>
+                <div class="quick-btn-wrap">
+                  <button type="button" id="btn-one-click-allot" class="btn btn-primary">One-Click Allot Halls</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card accent-left-emerald">
+              <div class="card-header">
+                <div>
+                  <h2>Remaining Seats Overview</h2>
+                  <p class="subtitle">Live seat availability across Exam Halls, Labs, CBT Centers &amp; Viva Rooms</p>
+                </div>
+                <select id="dashboard-schedule-select" aria-label="Select schedule for remaining seats"></select>
+              </div>
+              <div id="dashboard-remaining-summary" class="remaining-summary-bar"></div>
+              <div id="dashboard-venue-remaining" class="venue-remaining-grid"></div>
+            </div>
+
+            <div class="card accent-left-blue">
+              <div class="card-header">
+                <div>
+                  <h2>Working Process</h2>
+                  <p class="subtitle">Four-step workflow to organize and generate examination seating plans</p>
+                </div>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-quick-start">Go to Next Incomplete Step</button>
+              </div>
+              <div class="workflow-grid">
+                <button type="button" class="workflow-step" data-goto="students" id="wf-step-1">
+                  <div class="wf-circle wf-blue">1</div>
+                  <div class="wf-title">Upload student data</div>
+                  <div class="wf-sub">Excel, CSV, TSV, TXT or JSON</div>
+                  <div class="wf-status" id="wf-status-1">Pending</div>
+                </button>
+                <div class="wf-arrow">→</div>
+                <button type="button" class="workflow-step" data-goto="halls" id="wf-step-2">
+                  <div class="wf-circle wf-cyan">2</div>
+                  <div class="wf-title">Add available halls</div>
+                  <div class="wf-sub">Room, capacity, rows and columns</div>
+                  <div class="wf-status" id="wf-status-2">Pending</div>
+                </button>
+                <div class="wf-arrow">→</div>
+                <button type="button" class="workflow-step" data-goto="schedules" id="wf-step-3">
+                  <div class="wf-circle wf-blue">3</div>
+                  <div class="wf-title">Enter exam schedule</div>
+                  <div class="wf-sub">Date, time, duration &amp; subject</div>
+                  <div class="wf-status" id="wf-status-3">Pending</div>
+                </button>
+                <div class="wf-arrow">→</div>
+                <button type="button" class="workflow-step" data-goto="allocate" id="wf-step-4">
+                  <div class="wf-circle wf-cyan">4</div>
+                  <div class="wf-title">Generate seating plan</div>
+                  <div class="wf-sub">Assign each student a room and seat</div>
+                  <div class="wf-status" id="wf-status-4">Pending</div>
+                </button>
+              </div>
+            </div>
+
+            <div class="two-col-equal">
+              <div class="card accent-left-cyan">
+                <h2>Branch Distribution</h2>
+                <div id="dashboard-branch-bars" class="bar-list">
+                  <p class="muted">No student records yet. Import a file or load the 100-student demo.</p>
+                </div>
+              </div>
+
+              <div class="card accent-left-emerald">
+                <div class="card-header">
+                  <h2>Recent Notifications</h2>
+                  <button type="button" class="btn btn-secondary btn-sm" data-goto-tab="reports">View All</button>
+                </div>
+                <div id="dashboard-notifications" class="notif-list"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =================================================
+             MODULE 2: STUDENT MANAGEMENT
+             ================================================= -->
+        <section id="tab-students" class="tab-panel no-print">
+          <div class="two-col">
+            <div class="card accent-left-blue admin-only-panel">
+              <h2>Upload Student File</h2>
+              <p class="muted">Supports <code>.xlsx</code>, <code>.xls</code>, <code>.csv</code>, <code>.tsv</code>, <code>.txt</code>, and <code>.json</code> (max 10 MB, 20,000 rows). Leading zeros are preserved.</p>
+
+              <div id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-label="Drop spreadsheet file here or click to choose">
+                <input type="file" id="csv-file-input" accept=".xlsx,.xls,.csv,.tsv,.txt,.json" hidden />
+                <strong>Drop file here or click to browse</strong>
+                <span id="selected-file-label" class="muted">No file selected yet</span>
+              </div>
+
+              <div class="import-options">
+                <label class="checkbox-label">
+                  <input type="checkbox" id="opt-update-duplicates" />
+                  Update existing duplicate IDs (unchecked = skip duplicates)
+                </label>
+                <label class="checkbox-label">
+                  <input type="checkbox" id="opt-strict-columns" />
+                  Strict columns (require exact headers and matching column counts)
+                </label>
+              </div>
+
+              <div class="inline-actions">
+                <button type="button" id="btn-direct-import" class="btn btn-primary">Import Now</button>
+                <button type="button" id="btn-preview-import" class="btn btn-secondary">Preview &amp; Map</button>
+                <button type="button" id="btn-download-sample-xlsx" class="btn btn-secondary">Sample .xlsx</button>
+              </div>
+
+              <hr class="divider" />
+              <h3 id="student-form-title">Add Student Manually</h3>
+              <form id="form-add-student" class="stack-form">
+                <input type="hidden" id="student-edit-mode" value="" />
+                <label>
+                  Student ID / Roll No
+                  <input type="text" id="student-id" placeholder="e.g. 00125 or 2026CSE001" required />
+                </label>
+                <label>
+                  Student Name (Unicode supported)
+                  <input type="text" id="student-name" placeholder="e.g. Aarav Sharma" required />
+                </label>
+                <label>
+                  Branch / Exam Stream / Paper Code
+                  <input type="text" id="student-branch" list="branch-suggestions" placeholder="e.g. CSE, JEE-MAIN, GATE-CS" required />
+                  <datalist id="branch-suggestions">
+                    <option value="CSE"></option>
+                    <option value="ECE"></option>
+                    <option value="ME"></option>
+                    <option value="CIVIL"></option>
+                    <option value="JEE-MAIN"></option>
+                    <option value="NEET-UG"></option>
+                    <option value="GATE-CS"></option>
+                    <option value="UPSC-GS"></option>
+                    <option value="SSC-CGL"></option>
+                  </datalist>
+                </label>
+                <div class="inline-actions">
+                  <button type="submit" id="btn-save-student" class="btn btn-primary">Add Student</button>
+                  <button type="button" id="btn-cancel-student-edit" class="btn btn-secondary hidden">Cancel Edit</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="card accent-left-cyan">
+              <div id="import-preview-panel" class="import-preview hidden">
+                <div class="card-header">
+                  <h3>Import Preview</h3>
+                  <button type="button" id="btn-close-preview" class="btn btn-secondary btn-sm">Dismiss</button>
+                </div>
+                <div id="column-mapping-box" class="mapping-box hidden">
+                  <p class="muted">Map the uploaded columns to <strong>id</strong>, <strong>name</strong>, and <strong>branch</strong>:</p>
+                  <div class="mapping-grid">
+                    <label>ID Column <select id="map-col-id"></select></label>
+                    <label>Name Column <select id="map-col-name"></select></label>
+                    <label>Branch Column <select id="map-col-branch"></select></label>
+                  </div>
+                  <button type="button" id="btn-apply-mapping" class="btn btn-secondary btn-sm">Apply Column Mapping</button>
+                </div>
+                <div id="preview-summary-bar" class="preview-summary"></div>
+                <div id="preview-rows-detail" class="table-wrap" style="max-height:220px;"></div>
+                <div class="inline-actions" style="margin-top:12px;">
+                  <button type="button" id="btn-commit-import" class="btn btn-primary">Confirm &amp; Import Rows</button>
+                </div>
+              </div>
+
+              <div class="card-header">
+                <h2>Student Directory (<span id="student-count-label">0</span>)</h2>
+                <div class="inline-actions filter-bar">
+                  <select id="student-branch-filter" aria-label="Filter by branch">
+                    <option value="">All Branches</option>
+                  </select>
+                  <input type="search" id="student-search" placeholder="Search ID, name, branch..." />
+                  <button type="button" id="btn-clear-students" class="btn btn-danger-outline btn-sm admin-only">Clear All</button>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Student ID</th>
+                      <th>Student Name</th>
+                      <th>Branch / Stream</th>
+                      <th class="admin-only">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="students-tbody"></tbody>
+                </table>
+              </div>
+              <div id="students-pagination" class="pagination-bar"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =================================================
+             MODULE 3: EXAM HALLS
+             ================================================= -->
+        <section id="tab-halls" class="tab-panel no-print">
+          <div class="two-col">
+            <div class="card accent-left-emerald admin-only-panel">
+              <h2 id="hall-form-title">Room Configuration</h2>
+              <p class="muted">Rows and Columns must be whole numbers from <code>1</code> to <code>50</code>.</p>
+              <form id="form-add-hall" class="stack-form">
+                <input type="hidden" id="hall-edit-id" value="" />
+                <label>
+                  Room Number / Hall Name
+                  <input type="text" id="hall-room" placeholder="e.g. Hall-101" required />
+                </label>
+                <div class="row-2">
+                  <label>
+                    Rows (1–50)
+                    <input type="number" id="hall-rows" min="1" max="50" step="1" value="4" required />
+                  </label>
+                  <label>
+                    Columns (1–50)
+                    <input type="number" id="hall-cols" min="1" max="50" step="1" value="5" required />
+                  </label>
+                </div>
+                <div class="capacity-preview">
+                  Calculated Capacity: <strong id="hall-capacity-preview">20 Seats</strong>
+                  <div id="hall-mini-preview" class="hall-mini-preview" aria-hidden="true"></div>
+                </div>
+                <label>
+                  Venue Type
+                  <select id="hall-room-type">
+                    <option value="Exam Hall">Exam Hall (Theory / OMR)</option>
+                    <option value="Lab">Lab</option>
+                    <option value="CBT Center">CBT Center</option>
+                    <option value="Viva Room">Viva Room</option>
+                  </select>
+                </label>
+                <label>
+                  Room Status
+                  <select id="hall-status">
+                    <option value="available">Available for Exams</option>
+                    <option value="maintenance">Under Maintenance (Excluded)</option>
+                  </select>
+                </label>
+                <div class="inline-actions">
+                  <button type="submit" id="btn-save-hall" class="btn btn-primary">Add Hall</button>
+                  <button type="button" id="btn-cancel-hall-edit" class="btn btn-secondary hidden">Cancel</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="card accent-left-blue">
+              <div class="card-header">
+                <h2>Configured Exam Halls &amp; Capacities</h2>
+                <span class="badge badge-online" id="halls-total-badge">0 Available Seats</span>
+              </div>
+              <div id="halls-grid" class="halls-grid"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =================================================
+             MODULE 4: EXAM SCHEDULE
+             ================================================= -->
+        <section id="tab-schedules" class="tab-panel no-print">
+          <div class="two-col">
+            <div class="card accent-left-blue admin-only-panel">
+              <h2 id="schedule-form-title">Create Exam Schedule</h2>
+              <form id="form-add-schedule" class="stack-form">
+                <input type="hidden" id="schedule-edit-id" value="" />
+                <label>
+                  Exam Date
+                  <input type="date" id="schedule-date" required />
+                </label>
+                <div class="row-2">
+                  <label>
+                    Start Time
+                    <input type="text" id="schedule-time" placeholder="e.g. 09:30 AM" required />
+                  </label>
+                  <label>
+                    Duration (minutes)
+                    <input type="number" id="schedule-duration" min="15" max="600" step="15" value="180" required />
+                  </label>
+                </div>
+                <label>
+                  Subject
+                  <input type="text" id="schedule-subject" placeholder="e.g. Engineering Mathematics" required />
+                </label>
+                <label>
+                  Exam Type
+                  <select id="schedule-exam-type">
+                    <option value="Theory">Theory</option>
+                    <option value="Lab">Lab</option>
+                    <option value="Viva">Viva</option>
+                    <option value="Competitive">Competitive</option>
+                  </select>
+                </label>
+                <label>
+                  Branch / Stream
+                  <input type="text" id="schedule-branch" list="schedule-branch-options" value="All Branches" required />
+                  <datalist id="schedule-branch-options">
+                    <option value="All Branches"></option>
+                    <option value="CSE"></option>
+                    <option value="ECE"></option>
+                    <option value="ME"></option>
+                    <option value="CIVIL"></option>
+                    <option value="JEE-MAIN"></option>
+                    <option value="NEET-UG"></option>
+                    <option value="GATE-CS"></option>
+                    <option value="UPSC-GS"></option>
+                    <option value="SSC-CGL"></option>
+                  </datalist>
+                </label>
+                <div class="inline-actions">
+                  <button type="submit" id="btn-save-schedule" class="btn btn-primary">Create Schedule</button>
+                  <button type="button" id="btn-cancel-schedule-edit" class="btn btn-secondary hidden">Cancel</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="card accent-left-cyan">
+              <div class="card-header">
+                <h2>Exam Timetable</h2>
+                <select id="schedule-type-filter" aria-label="Filter schedules by type">
+                  <option value="">All Types</option>
+                  <option value="Theory">Theory</option>
+                  <option value="Lab">Lab</option>
+                  <option value="Viva">Viva</option>
+                  <option value="Competitive">Competitive</option>
+                </select>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Exam Date</th>
+                      <th>Time &amp; Duration</th>
+                      <th>Subject</th>
+                      <th>Type</th>
+                      <th>Branch</th>
+                      <th>Eligible / Seated</th>
+                      <th>Status</th>
+                      <th class="admin-only">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="schedules-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =================================================
+             MODULE 5: SEAT ALLOCATION
+             ================================================= -->
+        <section id="tab-allocate" class="tab-panel no-print">
+          <div class="two-col">
+            <div class="card accent-left-cyan">
+              <h2>Allocation Configuration</h2>
+              <div class="stack-form">
+                <label>
+                  1. Select Examination Schedule
+                  <select id="allocate-schedule-select"></select>
+                </label>
+                <div id="allocate-exam-meta" class="info-box muted">
+                  Select an exam schedule to see eligible students and capacity requirements.
+                </div>
+
+                <div class="rule-box">
+                  <div class="rule-title">2. Strict Anti-Cheating Rules</div>
+                  <label class="checkbox-label">
+                    <input type="checkbox" id="anti-cheating-toggle" checked />
+                    Prevent same-branch students from sitting next to each other (Left, Right, Front, Behind)
+                  </label>
+                  <label class="checkbox-label">
+                    <input type="checkbox" id="avoid-diagonal-toggle" />
+                    Strict Diagonal Separation (also block diagonal neighbors)
+                  </label>
+                  <p class="muted" style="margin:6px 0 0;font-size:12px;">
+                    If a branch cannot be placed safely, seats remain empty rather than breaking anti-cheating rules.
+                  </p>
+                </div>
+
+                <div id="pre-allocation-check" class="info-box hidden"></div>
+
+                <div class="inline-actions">
+                  <button type="button" id="btn-run-allocate" class="btn btn-primary">Generate Seating Plan</button>
+                  <button type="button" id="btn-goto-seating-plan" class="btn btn-secondary hidden">View Seating Plan →</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card accent-left-blue">
+              <div class="card-header">
+                <div>
+                  <h2>3. Select Available Exam Halls</h2>
+                  <p class="subtitle">Maintenance halls and halls booked for overlapping exams are excluded</p>
+                </div>
+                <div class="inline-actions">
+                  <button type="button" id="btn-match-venue-type" class="btn btn-secondary btn-sm">Match Exam Type</button>
+                  <button type="button" id="btn-select-all-halls" class="btn btn-secondary btn-sm">Select All</button>
+                  <span id="selected-capacity-pill" class="badge badge-neutral">0 Seats Selected</span>
+                </div>
+              </div>
+              <div id="allocate-halls-checklist" class="halls-checklist"></div>
+            </div>
+          </div>
+
+          <div id="allocation-result-card" class="card accent-left-emerald hidden">
+            <div class="card-header">
+              <h2>Allocation Result</h2>
+              <button type="button" id="btn-open-plan-from-result" class="btn btn-primary btn-sm">Open Visual Seating Plan →</button>
+            </div>
+            <div id="allocation-summary" class="allocation-summary"></div>
+            <div id="unassigned-students-wrap" class="hidden" style="margin-top:14px;">
+              <h3>Unseated Students &amp; Reasons</h3>
+              <div class="table-wrap" style="max-height:240px;">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Student ID</th>
+                      <th>Name</th>
+                      <th>Branch</th>
+                      <th>Reason</th>
+                    </tr>
+                  </thead>
+                  <tbody id="unassigned-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =================================================
+             MODULE 6: SEATING PLAN
+             ================================================= -->
+        <section id="tab-seating" class="tab-panel">
+          <div class="card accent-left-emerald no-print">
+            <div class="seating-toolbar">
+              <div class="control-group">
+                <label for="seating-schedule-select">Examination Schedule</label>
+                <select id="seating-schedule-select"></select>
+              </div>
+              <div class="control-group staff-admin-only" id="allocation-search-wrap">
+                <label for="allocation-search">Find Student / Room / Branch</label>
+                <input type="search" id="allocation-search" placeholder="Type ID, name, room, or branch..." />
+              </div>
+              <div class="inline-actions toolbar-btns">
+                <button type="button" id="btn-export-xlsx" class="btn btn-primary staff-admin-only" disabled>Export Excel (.xlsx)</button>
+                <button type="button" id="btn-export-csv" class="btn btn-secondary staff-admin-only" disabled>Export CSV</button>
+                <button type="button" id="btn-print-pdf" class="btn btn-secondary" disabled>Print / Save PDF</button>
+              </div>
+            </div>
+            <div id="student-own-seat-banner" class="alert hidden" style="margin-top:12px;margin-bottom:0;"></div>
+          </div>
+
+          <div id="seating-print-header" class="card print-header hidden">
+            <div class="print-header-top">
+              <div>
+                <div class="print-kicker">EXAMFLOW • OFFICIAL EXAMINATION SEATING PLAN</div>
+                <h2 id="print-exam-subject">Subject Name</h2>
+                <div class="muted" id="print-exam-details">Date · Time · Branch</div>
+              </div>
+              <div class="print-stats" id="print-exam-stats"></div>
+            </div>
+          </div>
+
+          <div id="door-notice-card" class="card hidden">
+            <div class="card-header">
+              <h2>Room-Wise Summary (Door Notice)</h2>
+              <span class="muted">Occupied &amp; free seats, branches, and roll ranges</span>
+            </div>
+            <div id="door-notice-grid" class="door-notice-grid"></div>
+          </div>
+
+          <div id="seating-rooms-pagination" class="card hidden no-print" style="padding:12px 18px;"></div>
+          <div id="seating-grids-container" class="seating-grids-container"></div>
+
+          <div id="seating-empty-state" class="card">
+            <h2>No Seating Plan Generated Yet</h2>
+            <p class="muted" id="seating-empty-desc">Go to <strong>Seat Allocation</strong> to generate room and seat assignments for an exam schedule.</p>
+            <button type="button" class="btn btn-primary no-print staff-admin-only" data-goto-tab="allocate">Go to Seat Allocation</button>
+          </div>
+
+          <div id="master-table-card" class="card hidden">
+            <div class="card-header">
+              <h2>Master Seating Plan (Grouped by Room)</h2>
+              <span class="muted" id="master-table-count">0 seats</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Room</th>
+                    <th>Seat</th>
+                    <th>Row</th>
+                    <th>Column</th>
+                    <th>Student ID</th>
+                    <th>Student Name</th>
+                    <th>Branch</th>
+                  </tr>
+                </thead>
+                <tbody id="allocations-tbody"></tbody>
+              </table>
+            </div>
+            <div id="allocations-pagination" class="pagination-bar no-print"></div>
+          </div>
+        </section>
+
+        <!-- =================================================
+             MODULE 7: REPORTS, CONFLICTS & ADMIN
+             ================================================= -->
+        <section id="tab-reports" class="tab-panel no-print">
+          <div class="two-col-equal">
+            <div class="card accent-left-blue">
+              <div class="card-header">
+                <div>
+                  <h2>Automatic Conflict Checker</h2>
+                  <p class="subtitle">Detects capacity deficits, unassigned students, outdated plans &amp; hall clashes</p>
+                </div>
+                <button type="button" id="btn-refresh-conflicts" class="btn btn-secondary btn-sm">Re-Check</button>
+              </div>
+              <div id="conflicts-list" class="conflicts-list"></div>
+            </div>
+
+            <div class="card accent-left-cyan">
+              <div class="card-header">
+                <div>
+                  <h2>System Notifications &amp; Activity Log</h2>
+                  <p class="subtitle">Audit trail of imports, allocations &amp; account approvals</p>
+                </div>
+                <button type="button" id="btn-clear-notifications" class="btn btn-danger-outline btn-sm admin-only">Clear Log</button>
+              </div>
+              <div id="reports-notifications-list" class="notif-list tall"></div>
+            </div>
+          </div>
+
+          <div class="two-col-equal admin-only-panel">
+            <div class="card accent-left-emerald">
+              <h2>Central Database Backup &amp; Restore</h2>
+              <p class="muted">Backups exclude password hashes and session tokens. Restoring preserves all current user accounts.</p>
+              <div class="inline-actions" style="margin-top:12px;">
+                <button type="button" id="btn-download-backup" class="btn btn-primary">Download Backup (.json)</button>
+                <label class="btn btn-secondary file-btn" tabindex="0">
+                  Restore Backup
+                  <input type="file" id="backup-file-input" accept=".json,application/json" hidden />
+                </label>
+              </div>
+            </div>
+
+            <div class="card accent-left-navy">
+              <h2>User &amp; Role Management</h2>
+              <p class="muted">Approve Student Roll/ID links and assign Admin, Staff, or Student roles.</p>
+              <div class="table-wrap" style="max-height:280px;">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>User</th>
+                      <th>Role</th>
+                      <th>Roll / ID</th>
+                      <th>Approval</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="users-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="xlsx.full.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
